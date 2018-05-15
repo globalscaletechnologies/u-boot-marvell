@@ -340,6 +340,11 @@ int env_import_redund(const char *buf1, int buf1_read_fail,
  */
 char *env_get_default(const char *name);
 
+/* load box information to environment */
+#ifdef CONFIG_CMD_MVEBU_HW_INFO
+int cmd_hw_info_load(char *name, int silence);
+#endif /* CONFIG_CMD_MVEBU_HW_INFO */
+
 /* [re]set to the default environment */
 void env_set_default(const char *s, int flags);
 
