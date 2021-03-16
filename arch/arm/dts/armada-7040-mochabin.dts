@@ -128,28 +128,27 @@
 		 * UART0             [6,7]
 		 * PCIE1_WAKEn       [8]
 		 * PCIE_RSTOUTn      [9]  (GPIO)
-		 * PCIE2_WAKEn       [10]
+		 * DEVSLP_M2-2       [10]
 		 * PHY0_RSTn         [12] (88e1512-rst)
 		 * SPI1              [13-16]
 		 * PHY0_INT          [24] (88e1512-int)
 		 * 9554_INT          [27] (ioexp-int)
-		 * PCIE2_CLKREQn     [28]
 		 * IS_CLK_VBM        [29] (is31fl3199-clk-vbm)
 		 * IS_SDB            [30] (is31fl3199-sdb)
 		 * MKR_PWM           [31] (mikroBus-pwm)
 		 * MKR_INT           [32] (mikroBus-int)
 		 * MKR_RST           [33] (mikroBus-rst)
-		 * DEVSLP            [34] (m.2-sata-devslp)
+		 * DEVSLP_M2-1       [34] (m.2-sata-devslp)
 		 * SMI               [35,36]
 		 * I2C0              [37,38]
 		 * RGMII2            [44-55]
 		 * SPI0              [56-59]
-		 * GPIO              [4,11,17-23,25-26]
+		 * GPIO              [4,11,17-23,25-26,28]
 		 */
 			/*   0   1   2   3   4   5   6   7   8   9 */
 	pin-func = < 0   0   7   7   0   7   8   8   0   0
 				 0   0   0   3   3   3   3   0   0   0
-				 0   0   0   0   0   0   0   0   6   0
+				 0   0   0   0   0   0   0   0   0   0
 				 0   0   0   0   0   8   8   2   2   0
 				 0   0   0   0   1   1   1   1   1   1
 				 1   1   1   1   1   1   6   6   6   6
@@ -256,8 +255,7 @@
 	};
 
 	phy2 {
-		phy-type = <COMPHY_TYPE_SFI0>;
-		phy-speed = <COMPHY_SPEED_10_3125G>;
+		phy-type = <COMPHY_TYPE_SATA0>;
 	};
 
 	phy3 {
@@ -265,7 +263,8 @@
 	};
 
 	phy4 {
-		phy-type = <COMPHY_TYPE_PEX1>;
+		phy-type = <COMPHY_TYPE_SFI0>;
+		phy-speed = <COMPHY_SPEED_10_3125G>;
 	};
 
 	phy5 {
@@ -291,20 +290,19 @@
 	status = "okay";
 };
 
-/* connect to mini-pcie#1(J5) */
 &cp0_utmi1 {
 	status = "okay";
 };
 
-/* mini-pcie#1 (J5) */
 &cp0_pcie1 {
-	status = "okay";
-	marvell,reset-gpio = <&cp0_gpio0 9 GPIO_ACTIVE_HIGH>;
+	status = "disabled";
+
 };
 
-/* PCIex1 (J24) */
+/* mini-pcie#1 (J5) */
 &cp0_pcie2 {
 	status = "okay";
+	marvell,reset-gpio = <&cp0_gpio0 9 GPIO_ACTIVE_HIGH>;
 };
 
 &cp0_mdio {
