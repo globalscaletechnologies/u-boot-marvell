@@ -1,0 +1,376 @@
+/*
+ * Copyright (C) 2022 Globalscale Technologies Inc.
+ * Copyright (C) 2016 Marvell Technology Group Ltd.
+ *
+ * This file is dual-licensed: you can use it either under the terms
+ * of the GPLv2 or the X11 license, at your option. Note that this dual
+ * licensing only applies to this file, and not this project as a
+ * whole.
+ *
+ *  a) This library is free software; you can redistribute it and/or
+ *     modify it under the terms of the GNU General Public License as
+ *     published by the Free Software Foundation; either version 2 of the
+ *     License, or (at your option) any later version.
+ *
+ *     This library is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ * Or, alternatively,
+ *
+ *  b) Permission is hereby granted, free of charge, to any person
+ *     obtaining a copy of this software and associated documentation
+ *     files (the "Software"), to deal in the Software without
+ *     restriction, including without limitation the rights to use,
+ *     copy, modify, merge, publish, distribute, sublicense, and/or
+ *     sell copies of the Software, and to permit persons to whom the
+ *     Software is furnished to do so, subject to the following
+ *     conditions:
+ *
+ *     The above copyright notice and this permission notice shall be
+ *     included in all copies or substantial portions of the Software.
+ *
+ *     THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ *     EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ *     OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ *     NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ *     HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ *     WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ *     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ *     OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+#include "armada-70x0.dtsi"
+
+#define CP110_NUM				0
+#define SPI_DIRECT_BASE				(0xf9000000)
+
+/ {
+	model = "Marvell Armada 7040 Infiot development board";
+	compatible = "marvell,armada7040-infiot", "marvell,armada7040",
+				 "marvell,armada-ap806-quad", "marvell,armada-ap806";
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	aliases {
+		i2c0 = &cp0_i2c0;
+		i2c1 = &cp0_i2c1;
+		spi0 = &cp0_spi1;
+		spi1 = &cp0_spi0;
+		fuse0 = &ap_hd_efuse0;
+		fuse1 = &ap_ld_efuse0;
+		fuse2 = &ap_ld_efuse1;
+		fuse3 = &cp0_ld_efuse0;
+		fuse4 = &cp0_ld_efuse1;
+		gpio0 = &ap_gpio0;
+		gpio1 = &cp0_gpio0;
+		gpio2 = &cp0_gpio1;
+	};
+
+	memory@00000000 {
+		device_type = "memory";
+		reg = <0x0 0x0 0x0 0x80000000>;
+	};
+
+	cp0 {
+		config-space {
+			ranges = <0x0 U64_TO_U32_H(CP110_BASE)
+					  U64_TO_U32_L(CP110_BASE) 0x2000000>,	/* internal regs */
+					 <0x2000000 U64_TO_U32_H(SPI_DIRECT_BASE)
+					 U64_TO_U32_L(SPI_DIRECT_BASE) 0x1000000>;	/* SPI1-DEV0 */
+		};
+	};
+
+	gpio-keys {
+		pinctrl-names = "default";
+		pinctrl-0 = <&cp0_key_reset_pins>;
+		compatible = "gpio-keys";
+
+		ResetBtn {
+				label = "BtnReset";
+				gpios = <&cp0_gpio1 19 GPIO_ACTIVE_LOW>;
+		};
+	};
+};
+
+&ap_pinctl {
+	   /* MPP Bus:
+	    * EMMC  [0-5]
+	    * UART0 [11,19]
+	    */
+			  /* 0 1 2 3 4 5 6 7 8 9 */
+	pin-func = < 1 1 1 1 1 1 0 0 0 0
+				 0 3 0 0 0 0 0 0 0 3 >;
+};
+
+/* eMMC */
+&ap_sdhci0 {
+	status = "okay";
+	bus-width = <4>;
+	no-1-8-v;
+	non-removable;
+};
+
+&cp0_sdhci0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_sdhci_pins>;
+	bus-width= <4>;
+	status = "okay";
+};
+
+/* for debug-uart console */
+&uart0 {
+	status = "okay";
+};
+
+&ap_hd_efuse0 {
+	status = "okay";
+};
+
+&ap_ld_efuse0 {
+	status = "okay";
+};
+
+&ap_ld_efuse1 {
+	status = "okay";
+};
+
+&cp0_pinctl {
+		/* MPP Bus:
+		 * E6341_RSTn        [0]
+		 * E6341_INT         [1]
+		 * I2C1              [2,3]
+		 * PCIE0_CLKREQn     [4] (mini-pcie-clkreq)
+		 * PCIE1_CLKREQn     [5] (m.2-pcie-clkreq)
+		 * UART0             [6,7]
+		 * SPI0              [8-11]
+		 * ETHPHY0_RSTn      [12] (88e2111_0-rst-n)
+		 * SPI1              [13-16]
+		 * ETHPHY0_INT       [24] (88e2111_0-int)
+		 * ETHPHY1_RSTn      [26] (88e2111_1-rst-n)
+		 * PCIE0_WAKEn       [27] (mini-pcie-wake-n)
+		 * SD_VCCSET         [28]
+		 * IS_CLK_VBM        [29] (is31fl3199-clk-vbm)
+		 * IS_SDB            [30] (is31fl3199-sdb)
+		 * PCIE1_RSTOUTn     [31] (m.2-pcie-rst-n)
+		 * MKR_INT           [32] (mikroBus-int)
+		 * MKR_RST           [33] (mikroBus-rst)
+		 * RSTn              [34] (m.2-rst-n)
+		 * XMDIO             [35,36]
+		 * I2C0              [37,38]
+		 * SMI               [47,49]
+		 * SIMSEL            [48]
+		 * PCIE1_WAKEn       [50] (m.2-pcie-wake-n)
+		 * KEY_RST           [51] (hw_rst_btn)
+		 * PCIE0_RSTOUTn     [52] (mini-pcie-rst-n)
+		 * MKR_PWM           [53] (mikroBus-pwm)
+		 * SD_CDZ            [54] (sdcard-det-n)
+		 * ETHPHY1_INT       [55] (88e2111_1-int)
+		 * CP0_SD            [56-61]
+		 * GPIO              [17-23,44-48,62]
+		 */
+			  /* 0   1   2   3   4   5   6   7   8   9 */
+	pin-func = < 0   0   7   7   7   7   8   8   4   4
+				 4   4   0   3   3   3   3   0   0   0
+				 0   0   0   0   0   0   0   0   0   0
+				 0   0   0   0   0   7   7   2   2   0
+				 0   0   0   0   0   0   0   8   0   8
+				 0   0   0   0   0   0 0xE 0xE 0xE 0xE
+			   0xE 0xE   0 >;
+
+	cp0_i2c0_pins: cp0-i2c-pins-0 {
+		marvell,pins = < 37 38 >;
+		marvell,function = <2>;
+	};
+
+	cp0_i2c1_pins: cp0-i2c-pins-1 {
+		marvell,pins = < 2 3 >;
+		marvell,function = <7>;
+	};
+
+	cp0_spi0_pins: cp0-spi-pins-0 {
+		marvell,pins = < 8 9 10 11 >;
+		marvell,function = <4>;
+	};
+
+	cp0_spi1_pins: cp0-spi-pins-1 {
+		marvell,pins = < 13 14 15 16 >;
+		marvell,function = <3>;
+	};
+
+	cp0_smi_pins: cp0-smi-pins {
+		marvell,pins = < 47 49 >;
+		marvell,function = <8>;
+	};
+
+	cp0_xmdio_pins: cp0-xmdio-pins {
+		marvell,pins = < 35 36 >;
+		marvell,function = <7>;
+	};
+
+	cp0_key_reset_pins: cp0-key-reset-pins {
+		marvell,pins = < 51 >;
+		marvell,function = <0>;
+	};
+};
+
+&cp0_i2c0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_i2c0_pins>;
+	status = "okay";
+	clock-frequency = <100000>;
+};
+
+&cp0_i2c1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_i2c1_pins>;
+	status = "okay";
+	clock-frequency = <100000>;
+};
+
+&cp0_spi0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_spi0_pins>;
+	status = "okay";
+};
+
+/* for SPI Flash */
+&cp0_spi1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_spi1_pins>;
+	reg = <0x700680 0x50>,			/* control */
+	      <0x2000000 0x1000000>,	/* CS0 */
+	      <0 0xffffffff>,			/* CS1 */
+	      <0 0xffffffff>,			/* CS2 */
+	      <0 0xffffffff>;			/* CS3 */
+	status = "okay";
+
+	spi-flash@0 {
+		#address-cells = <0x1>;
+		#size-cells = <0x1>;
+		compatible = "jedec,spi-nor", "spi-flash";
+		reg = <0x0>;
+		spi-max-frequency = <108000000>;
+	};
+};
+
+&cp0_ld_efuse0 {
+	status = "okay";
+};
+
+&cp0_ld_efuse1 {
+	status = "okay";
+};
+
+&cp0_comphy {
+	phy0 {
+		phy-type = <COMPHY_TYPE_PEX0>;
+	};
+
+	phy1 {
+		phy-type = <COMPHY_TYPE_USB3_HOST0>;
+	};
+
+	phy2 {
+		phy-type = <COMPHY_TYPE_SGMII0>;
+		phy-speed = <COMPHY_SPEED_3_125G>;
+	};
+
+	phy3 {
+		phy-type = <COMPHY_TYPE_SGMII1>;
+		phy-speed = <COMPHY_SPEED_3_125G>;
+	};
+
+	phy4 {
+		phy-type = <COMPHY_TYPE_PEX1>;
+	};
+
+	phy5 {
+		phy-type = <COMPHY_TYPE_SGMII2>;
+		phy-speed = <COMPHY_SPEED_3_125G>;
+	};
+};
+
+&cp0_usb3_0 {
+	status = "okay";
+};
+
+&cp0_usb3_1 {
+	status = "disabled";
+};
+
+&cp0_utmi0 {
+	status = "okay";
+};
+
+&cp0_utmi1 {
+	status = "okay";
+};
+
+&cp0_pcie0 {
+	status = "okay";
+	marvell,reset-gpio = <&cp0_gpio1 20 GPIO_ACTIVE_HIGH>;
+};
+
+&cp0_pcie1 {
+	status = "okay";
+	marvell,reset-gpio = <&cp0_gpio0 31 GPIO_ACTIVE_HIGH>;
+};
+
+&cp0_pcie2 {
+	status = "disabled";
+};
+
+&cp0_mdio {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_smi_pins>;
+	status = "okay";
+};
+
+&cp0_xmdio {
+	pinctrl-names = "default";
+	pinctrl-0 = <&cp0_xmdio_pins>;
+	status = "okay";
+
+	/* for 88e2111 phy#0 */
+	ethphy0: ethernet-phy@0 {
+		reg = <0>;
+	};
+	/* for 88e2111 phy#1 */
+	ethphy1: ethernet-phy@1 {
+		reg = <1>;
+	};
+};
+
+&cp0_ethernet {
+	status = "okay";
+};
+
+/* to 88e2111_2.5GbE_eth0 : SerDes#2 */
+&cp0_eth0 {
+	status = "okay";
+	phy-mode = "sgmii";
+	phy-speed = <2500>;
+	phy = <&ethphy0>;
+	phy-reset-gpios = <&cp0_gpio0 12 GPIO_ACTIVE_HIGH>;
+};
+
+/* to 88e2111_2.5GbE_eth1 : SerDes#3  */
+&cp0_eth1 {
+	status = "okay";
+	phy-mode = "sgmii";
+	phy-speed = <2500>;
+	phy = <&ethphy1>;
+	phy-reset-gpios = <&cp0_gpio0 26 GPIO_ACTIVE_HIGH>;
+};
+
+/* to Topaz 88e6341 : SerDes#5 */
+&cp0_eth2 {
+	status = "okay";
+	phy-mode = "sgmii";
+	phy-speed = <2500>;
+	phy-reset-gpios = <&cp0_gpio0 0 GPIO_ACTIVE_HIGH>;
+};
