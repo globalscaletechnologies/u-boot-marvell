@@ -246,6 +246,13 @@ void mv88e6xxx_display_switch_info(struct mv88e6xxx_dev *dev)
 		printf("Revision  : %X\n", dev->id & 0xf);
 		if (dev->cpu_port != -1)
 			printf("Cpu port  : %d\n", dev->cpu_port);
+	} else if (product_num == PORT_SWITCH_ID_PROD_NUM_6361) {
+		printf("Switch    : SOHO\n");
+		printf("Series    : Amethyst\n");
+		printf("Product # : %X\n", product_num);
+		printf("Revision  : %X\n", dev->id & 0xf);
+		if (dev->cpu_port != -1)
+			printf("Cpu port  : %d\n", dev->cpu_port);
 	} else if (product_num == PORT_SWITCH_ID_PROD_NUM_6141 ||
 		   product_num == PORT_SWITCH_ID_PROD_NUM_6341) {
 		printf("Switch    : SOHO\n");
@@ -311,9 +318,10 @@ int mv88e6xxx_get_switch_id(struct mv88e6xxx_dev *dev)
 	 * address.
 	 */
 	id = mv88e6xxx_read_register(dev, REG_PORT_BASE_LEGACY, PORT_SWITCH_ID);
-	if (id == 0xFFFF)
+	if (((id >> 4) == 0xFFF) || ((id >> 4) == 0) ) {
 		id = mv88e6xxx_read_register(dev, REG_PORT_BASE_PERIDOT,
 					     PORT_SWITCH_ID);
+	}
 
 	if (id < 0)
 		return id;
@@ -322,7 +330,8 @@ int mv88e6xxx_get_switch_id(struct mv88e6xxx_dev *dev)
 	if ((product_num == PORT_SWITCH_ID_PROD_NUM_6190) ||
 	    (product_num == PORT_SWITCH_ID_PROD_NUM_6290) ||
 	    (product_num == PORT_SWITCH_ID_PROD_NUM_6390) ||
-	    (product_num == PORT_SWITCH_ID_PROD_NUM_6390X)) {
+	    (product_num == PORT_SWITCH_ID_PROD_NUM_6390X) ||
+	    (product_num == PORT_SWITCH_ID_PROD_NUM_6361)) {
 		/* Peridot switch port device address starts from 0 */
 		REG_PORT_BASE = REG_PORT_BASE_PERIDOT;
 		return id;
@@ -397,8 +406,8 @@ int mv88e6xxx_initialize(const void *blob)
 			       PORT_PCS_CTRL_FORCE_DUPLEX |
 			       PORT_PCS_CTRL_1000;
 
-			if ((soho_dev.id >> 4) ==
-			    PORT_SWITCH_ID_PROD_NUM_6341) {
+			if ((soho_dev.id >> 4) == PORT_SWITCH_ID_PROD_NUM_6341 ||
+				(soho_dev.id >> 4) == PORT_SWITCH_ID_PROD_NUM_6361) {
 				/* Configure RGMII Delay on cpu port */
 				reg |= PORT_PCS_CTRL_FORCE_SPEED |
 				       PORT_PCS_CTRL_RGMII_DELAY_TXCLK |
