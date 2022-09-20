@@ -350,6 +350,35 @@ int board_network_enable_espressobin(struct mii_dev *bus)
 	return 0;
 }
 
+int board_network_enable_espressobin_v8(struct mii_dev *bus)
+{
+	/*
+	 * FIXME: remove this code once 88e6361 driver gets available
+	 * A3720 Community Board v8 Only
+	 * Configure 88E6361
+	 * Set port 0,3,4,5 to forwarding Mode (through Switch Port registers)
+	 */
+	mii_multi_chip_mode_write(bus, 6, 0, MVEBU_SW_PORT_CTRL_REG, 0x7f);
+	mii_multi_chip_mode_write(bus, 6, 3, MVEBU_SW_PORT_CTRL_REG, 0x7f);
+	mii_multi_chip_mode_write(bus, 6, 4, MVEBU_SW_PORT_CTRL_REG, 0x7f);
+	mii_multi_chip_mode_write(bus, 6, 5, MVEBU_SW_PORT_CTRL_REG, 0x7f);
+
+	/* RGMII Delay on Port 0 (CPU port), force link to 1000Mbps */
+	mii_multi_chip_mode_write(bus, 6, 0, MVEBU_SW_LINK_CTRL_REG, 0xe002);
+
+	/* Power up PHY 3, 4, 5 (through Global 2 registers) */
+	mii_multi_chip_mode_write(bus, 6, MVEBU_SW_G2_SMI_ADDR,
+				  MVEBU_G2_SMI_PHY_DATA_REG, 0x1140);
+	mii_multi_chip_mode_write(bus, 6, MVEBU_SW_G2_SMI_ADDR,
+				  MVEBU_G2_SMI_PHY_CMD_REG, 0x9460);
+	mii_multi_chip_mode_write(bus, 6, MVEBU_SW_G2_SMI_ADDR,
+				  MVEBU_G2_SMI_PHY_CMD_REG, 0x9480);
+	mii_multi_chip_mode_write(bus, 6, MVEBU_SW_G2_SMI_ADDR,
+				  MVEBU_G2_SMI_PHY_CMD_REG, 0x94A0);
+
+	return 0;
+}
+
 void force_phy_88e1512_sgmii_to_copper(u16 devaddr)
 {
 	const char *name;
@@ -432,6 +461,10 @@ int board_network_enable_axc300(struct mii_dev *bus)
 /* Bring-up board-specific network stuff */
 int board_network_enable(struct mii_dev *bus)
 {
+	if (of_machine_is_compatible("marvell,armada-3720-espressobin-v8")) {
+		return board_network_enable_espressobin_v8(bus);
+	}
+
 	if (of_machine_is_compatible("marvell,armada-3720-espressobin")) {
 		return board_network_enable_espressobin(bus);
 	}
