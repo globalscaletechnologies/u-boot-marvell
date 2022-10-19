@@ -352,6 +352,8 @@ int mv88e6xxx_initialize(const void *blob)
 	int node = 0;
 	int ret;
 	int port;
+	int parent = 0;
+	const char *name;
 
 	soho_dev_handle = NULL;
 
@@ -365,6 +367,13 @@ int mv88e6xxx_initialize(const void *blob)
 	ret = fdtdec_get_is_enabled(blob, node);
 	if (ret == 0)
 		return -EACCES;
+
+	/* Get correct mdio-bus */
+	parent = fdt_parent_offset(blob, node);
+	name = fdt_getprop(blob, parent, "mdio-name", NULL);
+	if (name) {
+		miiphy_set_current_dev(name);
+	}
 
 	/* Initizalize Switch Device Structure */
 	soho_dev.phy_addr = fdtdec_get_uint(blob, node, "phy-addr", 0);
