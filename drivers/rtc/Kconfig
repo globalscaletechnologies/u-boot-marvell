@@ -162,4 +162,11 @@ config RTC_STM32
 	help
 	  Enable STM32 RTC driver. This driver supports the rtc that is present
 	  on some STM32 SoCs.
+
+config RTC_PCF8563
+	bool "Enable PCF8563 driver"
+	depends on DM_RTC
+	help
+	  PCF8563 RTC chip driver.
+
 endmenu
