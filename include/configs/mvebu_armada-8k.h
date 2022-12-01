@@ -28,4 +28,9 @@
 
 #define CONFIG_USB_MAX_CONTROLLER_COUNT (3 + 3)
 
+/* RTC configuration */
+#ifdef CONFIG_MARVELL_RTC
+#define ERRATA_FE_3124064
+#endif
+
 #endif /* _CONFIG_MVEBU_ARMADA_8K_H */
