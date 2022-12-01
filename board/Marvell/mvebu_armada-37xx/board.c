@@ -9,6 +9,7 @@
 #include <i2c.h>
 #include <init.h>
 #include <phy.h>
+#include <miiphy.h>
 #include <asm/io.h>
 #include <asm/arch/cpu.h>
 #include <asm/arch/soc.h>
@@ -50,6 +51,13 @@ DECLARE_GLOBAL_DATA_PTR;
 /* Global 2 Registers */
 #define MVEBU_G2_SMI_PHY_CMD_REG	(24)
 #define MVEBU_G2_SMI_PHY_DATA_REG	(25)
+
+/* Marvell 88E1512 */
+#define MII_MARVELL_PHY_PAGE		22
+
+#define MV88E1512_GENERAL_CTRL		20
+#define MV88E1512_MODE_SGMII		1
+#define MV88E1512_RESET_OFFS		15
 
 /*
  * Memory Controller Registers
@@ -245,12 +253,49 @@ static int mii_multi_chip_mode_write(struct mii_dev *bus, int dev_smi_addr,
 	return 0;
 }
 
+void force_phy_88e1512_sgmii_to_copper(u16 devaddr)
+{
+	const char *name;
+	u16 reg;
+
+	name = miiphy_get_current_dev();
+	if (name) {
+		/* SGMII-to-Copper mode initialization */
+
+		/* Select page 18 */
+		miiphy_write(name, devaddr, MII_MARVELL_PHY_PAGE, 0x12);
+		/* In reg 20, write MODE[2:0] = 0x1 (SGMII to Copper) */
+		miiphy_read(name, devaddr, MV88E1512_GENERAL_CTRL, &reg);
+		reg &= ~0x7;
+		reg |= MV88E1512_MODE_SGMII;
+		miiphy_write(name, devaddr, MV88E1512_GENERAL_CTRL, reg);
+		/* PHY reset is necessary after changing MODE[2:0] */
+		miiphy_read(name, devaddr, MV88E1512_GENERAL_CTRL, &reg);
+		reg |= 1 << MV88E1512_RESET_OFFS;
+		miiphy_write(name, devaddr, MV88E1512_GENERAL_CTRL, reg);
+		/* Reset page selection */
+		miiphy_write(name, devaddr, MII_MARVELL_PHY_PAGE, 0);
+		udelay(100);
+	}
+}
+
 /* Bring-up board-specific network stuff */
 int board_network_enable(struct mii_dev *bus)
 {
-	if (!of_machine_is_compatible("marvell,armada-3720-espressobin"))
-		return 0;
+	int i, addr, port_mask;
 
+	if (of_machine_is_compatible("marvell,armada-3720-espressobin")) {
+		addr = 0x1;
+		port_mask = 0x0f;
+	} else if (of_machine_is_compatible("gti,espressobin-ultra")) {
+		addr = 0x3;
+		port_mask = 0x3f;
+
+		/* setup 88e1512 SGMII-to-Copper mode */
+		force_phy_88e1512_sgmii_to_copper(0x1);
+	} else {
+		return 0;
+	}
 	/*
 	 * FIXME: remove this code once Topaz driver gets available
 	 * A3720 Community Board Only
@@ -258,36 +303,39 @@ int board_network_enable(struct mii_dev *bus)
 	 * Restrict output to ports 1,2,3 only from port 0 (CPU)
 	 * Set port 0,1,2,3 to forwarding Mode (through Switch Port registers)
 	 */
-	mii_multi_chip_mode_write(bus, 1, MVEBU_PORT_CTRL_SMI_ADDR(1),
-				  MVEBU_SW_PORT_BASE_VLAN, BIT(0));
-	mii_multi_chip_mode_write(bus, 1, MVEBU_PORT_CTRL_SMI_ADDR(2),
-				  MVEBU_SW_PORT_BASE_VLAN, BIT(0));
-	mii_multi_chip_mode_write(bus, 1, MVEBU_PORT_CTRL_SMI_ADDR(3),
-				  MVEBU_SW_PORT_BASE_VLAN, BIT(0));
+	for (i = 0; i < 6; i++) {
+		if (!(port_mask & BIT(i))) continue;
 
-	mii_multi_chip_mode_write(bus, 1, MVEBU_PORT_CTRL_SMI_ADDR(0),
-				  MVEBU_SW_PORT_CTRL_REG, 0x7f);
-	mii_multi_chip_mode_write(bus, 1, MVEBU_PORT_CTRL_SMI_ADDR(1),
-				  MVEBU_SW_PORT_CTRL_REG, 0x7f);
-	mii_multi_chip_mode_write(bus, 1, MVEBU_PORT_CTRL_SMI_ADDR(2),
-				  MVEBU_SW_PORT_CTRL_REG, 0x7f);
-	mii_multi_chip_mode_write(bus, 1, MVEBU_PORT_CTRL_SMI_ADDR(3),
-				  MVEBU_SW_PORT_CTRL_REG, 0x7f);
+		if (i != 0) {
+			mii_multi_chip_mode_write(bus, addr, MVEBU_PORT_CTRL_SMI_ADDR(i),
+						  MVEBU_SW_PORT_BASE_VLAN, BIT(0));
+		}
+		mii_multi_chip_mode_write(bus, addr, MVEBU_PORT_CTRL_SMI_ADDR(i),
+					  MVEBU_SW_PORT_CTRL_REG, 0x7f);
+	}
+
+	for (i = 0; i < 6; i++) {
+		if (!(port_mask & BIT(i))) continue;
+
+		mii_multi_chip_mode_write(bus, addr, MVEBU_PORT_CTRL_SMI_ADDR(i),
+					  MVEBU_SW_PORT_CTRL_REG, 0x7f);
+	}
 
 	/* RGMII Delay on Port 0 (CPU port), force link to 1000Mbps */
-	mii_multi_chip_mode_write(bus, 1, MVEBU_PORT_CTRL_SMI_ADDR(0),
+	mii_multi_chip_mode_write(bus, addr, MVEBU_PORT_CTRL_SMI_ADDR(0),
 				  MVEBU_SW_LINK_CTRL_REG, 0xe002);
 
 	/* Power up PHY 1, 2, 3 (through Global 2 registers) */
-	mii_multi_chip_mode_write(bus, 1, MVEBU_SW_G2_SMI_ADDR,
+	mii_multi_chip_mode_write(bus, addr, MVEBU_SW_G2_SMI_ADDR,
 				  MVEBU_G2_SMI_PHY_DATA_REG, 0x1140);
-	mii_multi_chip_mode_write(bus, 1, MVEBU_SW_G2_SMI_ADDR,
-				  MVEBU_G2_SMI_PHY_CMD_REG, 0x9620);
-	mii_multi_chip_mode_write(bus, 1, MVEBU_SW_G2_SMI_ADDR,
-				  MVEBU_G2_SMI_PHY_CMD_REG, 0x9640);
-	mii_multi_chip_mode_write(bus, 1, MVEBU_SW_G2_SMI_ADDR,
-				  MVEBU_G2_SMI_PHY_CMD_REG, 0x9660);
 
+	for (i = 1; i < 6; i++) {
+		if (!(port_mask & BIT(i))) continue;
+
+		mii_multi_chip_mode_write(bus, addr, MVEBU_SW_G2_SMI_ADDR,
+					  MVEBU_G2_SMI_PHY_CMD_REG,
+					  0x9400 | (MVEBU_PORT_CTRL_SMI_ADDR(i) << 5));
+	}
 	return 0;
 }
 
