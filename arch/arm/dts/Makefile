@@ -204,6 +204,7 @@ dtb-$(CONFIG_ARCH_MVEBU) +=			\
 	armada-3720-espressobin.dtb		\
 	armada-3720-espressobin-emmc.dtb		\
 	armada-3720-espressobin-ultra.dtb		\
+	armada-3720-sheeva64.dtb		\
 	armada-3720-turris-mox.dtb		\
 	armada-3720-uDPU.dtb			\
 	armada-375-db.dtb			\
