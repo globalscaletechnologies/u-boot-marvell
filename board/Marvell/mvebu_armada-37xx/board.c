@@ -11,6 +11,7 @@
 #include <phy.h>
 #include <miiphy.h>
 #include <asm/io.h>
+#include <asm/gpio.h>
 #include <asm/arch/cpu.h>
 #include <asm/arch/soc.h>
 #include <linux/delay.h>
@@ -85,6 +86,21 @@ int board_init(void)
 	/* adress of boot parameters */
 	gd->bd->bi_boot_params = CONFIG_SYS_SDRAM_BASE + 0x100;
 
+	if (of_machine_is_compatible("gti,espressobin-ultra")) {
+#ifdef CONFIG_DM_GPIO
+		/* Reset WiFi Chip (88w8997) */
+		struct gpio_desc desc;
+
+		if (!dm_gpio_lookup_name("GPIO14", &desc)) {
+			if (!dm_gpio_request(&desc, "wifi-pdn")) {
+				dm_gpio_set_dir_flags(&desc, GPIOD_IS_OUT);
+				dm_gpio_set_value(&desc, 0);
+				udelay(5000);
+				dm_gpio_set_value(&desc, 1);
+			}
+		}
+#endif /* CONFIG_DM_GPIO */
+	}
 	return 0;
 }
 
