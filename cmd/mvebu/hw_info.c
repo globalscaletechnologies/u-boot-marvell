@@ -8,7 +8,7 @@
 #include <common.h>
 #include <errno.h>
 #include <console.h>
-#include <environment.h>
+#include <env.h>
 #include <mvebu/cfg_eeprom.h>
 
 /* load the HW configuration from cfg_eeprom module and dump them */
@@ -246,7 +246,7 @@ static int cmd_hw_info_store(char *name)
 	return 0;
 }
 
-int do_hw_info(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+int do_hw_info(struct cmd_tbl *cmdtp, int flag, int argc, char * const argv[])
 {
 	const char *cmd = argv[1];
 
