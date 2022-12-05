@@ -79,7 +79,7 @@ static void read_field_from_eeprom(enum mv_config_type_id id,
 				      BOARD_HW_INFO_EEPROM_ADDR_LEN,
 				      &dev);
 	if (err) {
-		debug("%s: Cannot find EEPROM I2C chip\n", __func__);
+		printf("%s: Cannot find EEPROM I2C chip\n", __func__);
 		return;
 	}
 
@@ -107,7 +107,7 @@ int cfg_eeprom_write_to_eeprom(int length)
 				      BOARD_HW_INFO_EEPROM_ADDR_LEN,
 				      &dev);
 	if (err) {
-		debug("%s: Cannot find EEPROM I2C chip\n", __func__);
+		printf("%s: Cannot find EEPROM I2C chip\n", __func__);
 		return err;
 	}
 
@@ -340,7 +340,7 @@ int cfg_eeprom_init(void)
 				      BOARD_HW_INFO_EEPROM_ADDR_LEN,
 				      &dev);
 	if (err) {
-		debug("%s: Cannot find EEPROM I2C chip\n", __func__);
+		printf("%s: Cannot find EEPROM I2C chip\n", __func__);
 		return err;
 	}
 
