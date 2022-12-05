@@ -35,6 +35,7 @@
 
 #include <config_distro_bootcmd.h>
 
+#ifndef CONFIG_EXTRA_ENV_SETTINGS
 /* fdt_addr and kernel_addr are needed for existing distribution boot scripts */
 #define CONFIG_EXTRA_ENV_SETTINGS	\
 	"scriptaddr=0x6d00000\0"	\
@@ -45,5 +46,6 @@
 	"kernel_addr_r=0x7000000\0"	\
 	"ramdisk_addr_r=0xa000000\0"	\
 	BOOTENV
+#endif /* CONFIG_EXTRA_ENV_SETTINGS */
 
 #endif /* _CONFIG_MVEBU_ARMADA_37XX_H */
