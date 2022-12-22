@@ -14,6 +14,8 @@
 #ifdef CONFIG_BOARD_CONFIG_EEPROM
 #include <mvebu/cfg_eeprom.h>
 #endif
+#include <mach/clock.h>
+#include <mvebu/mvebu_chip_sar.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -145,7 +147,10 @@ int board_xhci_enable(fdt_addr_t base)
 int board_early_init_f(void)
 {
 	/* Nothing to do (yet), perhaps later some pin-muxing etc */
-
+#ifdef CONFIG_MVEBU_SAR
+	/* Sample at reset register init */
+	mvebu_sar_init();
+#endif
 	return 0;
 }
 
@@ -168,3 +173,11 @@ int board_late_init(void)
 
 	return 0;
 }
+
+#if defined(CONFIG_DISPLAY_BOARDINFO)
+int checkboard(void)
+{
+	soc_print_clock_info();
+	return 0;
+}
+#endif /* CONFIG_DISPLAY_BOARDINFO */
