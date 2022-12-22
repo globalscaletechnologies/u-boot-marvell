@@ -18,6 +18,7 @@
 #ifdef CONFIG_BOARD_CONFIG_EEPROM
 #include <mvebu/cfg_eeprom.h>
 #endif
+#include <mach/clock.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -476,4 +477,13 @@ int ft_board_setup(void *blob, struct bd_info *bd)
 
 	return 0;
 }
+
+#if defined(CONFIG_DISPLAY_BOARDINFO)
+int checkboard(void)
+{
+	soc_print_clock_info();
+	return 0;
+}
+#endif /* CONFIG_DISPLAY_BOARDINFO */
+
 #endif
