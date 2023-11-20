@@ -101,6 +101,7 @@ dtb-$(CONFIG_ARCH_MVEBU) +=			\
 	armada-3720-espressobin.dtb		\
 	armada-3720-espressobin-emmc.dtb	\
 	armada-3720-espressobin-v8.dtb	\
+	armada-3720-espressobin-ultra-v2.dtb	\
 	armada-3720-ccpe.dtb		\
 	armada-3720-sheeva64.dtb		\
 	armada-3720-axc300-v3.dtb		\
