@@ -471,6 +471,256 @@ int mv88e6xxx_initialize(const void *blob)
 	return 0;
 }
 
+static int mv88e6xxx_dump_port(struct mv88e6xxx_dev *dev, int port)
+{
+	int i, val = 0;
+	static const struct {
+		const char *desc;
+		uint8_t reg;
+	} regs_desc[] = {
+		{ "Port Status", 0 },
+		{ "Physical Control", 1 },
+		{ "Jamming Control", 2 },
+		{ "Switch Identifier", 3 },
+		{ "Port Control", 4 },
+		{ "Port Control 1", 5 },
+		{ "Port Base VLAN Map", 6 },
+		{ "Default VLAN ID & Priority", 7 },
+		{ "Port Control 2", 8 },
+		{ "Egress Rate Control", 9 },
+		{ "Egress Rate Control 2", 10 },
+		{ "Port Association Vector", 11 },
+		{ "Port ATU Control", 12 },
+		{ "Override", 13 },
+		{ "Policy Control", 14 },
+		{ "Port Ether Type", 15 },
+		{ "LED Control", 22 },
+		{ "Tag Remap L", 24 },
+		{ "Tag Remap H", 25 },
+		{ "Queue Counters", 27 },
+		{ "Queue Control", 28 },
+		{ "Queue Control 2", 29 },
+		{ "Cut Through Control", 30 },
+		{ "Debug Counters", 31 },
+	};
+
+	if (!dev) {
+		printf("Switch Device not found\n");
+		return -ENODEV;
+	}
+	printf("====================================================\n");
+	printf("Port# %d\n", port);
+	for (i = 0; i < ARRAY_SIZE(regs_desc); i++) {
+		val = mv88e6xxx_read_register(dev, REG_PORT(port),
+				regs_desc[i].reg);
+		if (val < 0) {
+			printf("Unable read the register\n");
+			break;
+		}
+		printf("%-*s: REG[0x%02X] - 0x%04X\n", 32, regs_desc[i].desc,
+			regs_desc[i].reg, val);
+	}
+	printf("====================================================\n");
+
+	return 0;
+}
+
+static int mv88e6xxx_g1_get_monitor_mgmt_ctrl(struct mv88e6xxx_dev *dev,
+	int reg, uint16_t *val)
+{
+	int ret;
+
+	if (!dev) {
+		printf("Switch Device not found\n");
+		return -ENODEV;
+	}
+
+	ret = mv88e6xxx_write_register(dev, REG_GLOBAL, 0x1A,
+			(reg & 0x3F) << 8);
+	if (ret < 0) {
+		printf("Unable write the register\n");
+		return ret;
+	}
+
+	ret = mv88e6xxx_read_register(dev, REG_GLOBAL, 0x1A);
+	if (val < 0) {
+		printf("Unable read the register\n");
+		return ret;
+	}
+
+	*val = (uint16_t)ret;
+
+	return 0;
+}
+
+static int mv88e6xxx_dump_g1_monitor_mgmt(struct mv88e6xxx_dev *dev)
+{
+	int i, ret = 0;
+	uint16_t val = 0;
+
+	static const struct {
+		const char *desc;
+		uint8_t reg;
+	} regs_desc[] = {
+		{ "Rsvd2CpuEnablesL", 0 },
+		{ "Rsvd2CpuEnablesH", 1 },
+		{ "IngressMonitorDest", 0x20 },
+		{ "EgressMonitorDest", 0x21 },
+		{ "MGMTPri", 0x30 },
+	};
+
+	if (!dev) {
+		printf("Switch Device not found\n");
+		return -ENODEV;
+	}
+
+	printf("Monitor & MGMT Control Register: 0x%02X\n", 26);
+	printf("++++++++\n");
+	for (i = 0; i < ARRAY_SIZE(regs_desc); i++) {
+		ret = mv88e6xxx_g1_get_monitor_mgmt_ctrl(dev, regs_desc[i].reg, &val);
+		if (ret < 0) {
+			printf("Unable read the register\n");
+			break;
+		}
+		printf("    %-*s: REG[0x%02X] - 0x%02X\n", 24, regs_desc[i].desc,
+			regs_desc[i].reg, val & 0xFF);
+	}
+	printf("++++++++\n");
+
+	return 0;
+}
+
+static int mv88e6xxx_dump_g1(struct mv88e6xxx_dev *dev)
+{
+	int i, val = 0;
+	static const struct {
+		const char *desc;
+		uint8_t reg;
+	} regs_desc[] = {
+		{ "Switch Global Status Register", 0 },
+		{ "ATU FID Register", 1 },
+		{ "VTU FID Register", 2 },
+		{ "VTU SID Register", 3 },
+		{ "Switch Global Control Register", 4 },
+		{ "VTU Operation Register", 5 },
+		{ "VTU VID Register", 6 },
+		{ "VTU/STU Data Register P0_3", 7 },
+		{ "VTU/STU Data Register P4_5", 8 },
+		{ "VTU/STU Data Register for VTU", 9 },
+		{ "ATU Control Register", 10 },
+		{ "ATU Operation Register", 11 },
+		{ "ATU Data Register", 12 },
+		{ "ATU MAC Address Register 0_1", 13 },
+		{ "ATU MAC Address Register 2_3", 14 },
+		{ "ATU MAC Address Register 4_5", 15 },
+		{ "IEEE-PRI Register", 24 },
+		{ "Mapping Table", 25 },
+		{ "Monitor & MGMT Control Register", 26 },
+		{ "Total Free Counter", 27 },
+		{ "Global Control 2", 28 },
+		{ "Stats Operation Register", 29 },
+		{ "Stats Counter Register b3_2", 30 },
+		{ "Stats Counter Register b1_0", 31 },
+	};
+
+	if (!dev) {
+		printf("Switch Device not found\n");
+		return -ENODEV;
+	}
+	printf("====================================================\n");
+	printf("Switch Global 1 Registers: 0x1B\n");
+	for (i = 0; i < ARRAY_SIZE(regs_desc); i++) {
+		if (regs_desc[i].reg == 26) {
+			mv88e6xxx_dump_g1_monitor_mgmt(dev);
+			continue;
+		}
+		val = mv88e6xxx_read_register(dev, REG_GLOBAL, regs_desc[i].reg);
+		if (val < 0) {
+			printf("Unable read the register\n");
+			break;
+		}
+		printf("%-*s: REG[0x%02X] - 0x%04X\n", 32, regs_desc[i].desc,
+			regs_desc[i].reg, val);
+	}
+	printf("====================================================\n");
+
+	return 0;
+}
+
+static int mv88e6xxx_dump_g2(struct mv88e6xxx_dev *dev)
+{
+	int i, val = 0;
+	static const struct {
+		const char *desc;
+		uint8_t reg;
+	} regs_desc[] = {
+		{ "Interrupt Source Register", 0 },
+		{ "Interrupt Mask Register", 1 },
+		{ "Flow Control Delay Register", 4 },
+		{ "Switch Management Register", 5 },
+		{ "Device Mapping Table Register", 6 },
+		{ "LAG Mask Table Register", 7 },
+		{ "Trunk Mapping Register", 8 },
+		{ "Ingress Rate Command Register", 9 },
+		{ "Ingress Rate Data Register", 10 },
+		{ "Cross Chip Port VLAN Addr Register", 11 },
+		{ "Cross Chip Port VLAN Data Register", 12 },
+		{ "Switch MAC/WoL/WoF register", 13 },
+		{ "ATU Stats", 14 },
+		{ "Priority Override Table", 15 },
+		{ "I2C Block register", 16 },
+		{ "Energy Management Register", 18 },
+		{ "IMP Communication/Debug Register", 19 },
+		{ "EEPROM Command", 20 },
+		{ "EEPROM Addr", 21 },
+		{ "AVB Command Register", 22 },
+		{ "AVB Data Register", 23 },
+		{ "SMI PHY Command for SMI Access", 24 },
+		{ "SMI PHY Data Register", 25 },
+		{ "Scratch and Misc", 26 },
+		{ "Watch Dog Control Register", 27 },
+		{ "QoS Weights Register", 28 },
+		{ "Misc Register", 29 },
+		{ "Cut Through Control Register", 31 },
+	};
+
+	if (!dev) {
+		printf("Switch Device not found\n");
+		return -ENODEV;
+	}
+	printf("====================================================\n");
+	printf("Switch Global 2 Registers: 0x1C\n");
+	for (i = 0; i < ARRAY_SIZE(regs_desc); i++) {
+		val = mv88e6xxx_read_register(dev, REG_GLOBAL2, regs_desc[i].reg);
+		if (val < 0) {
+			printf("Unable read the register\n");
+			break;
+		}
+		printf("%-*s: REG[0x%02X] - 0x%04X\n", 36, regs_desc[i].desc,
+			regs_desc[i].reg, val);
+	}
+	printf("====================================================\n");
+
+	return 0;
+}
+
+static int mv88e6xxx_dump_regs(struct mv88e6xxx_dev *dev, int reg)
+{
+	// only support 6341 & 6141
+	if ((soho_dev.id >> 4) == PORT_SWITCH_ID_PROD_NUM_6341 ||
+		(soho_dev.id >> 4) == PORT_SWITCH_ID_PROD_NUM_6141) {
+
+		if (reg >= REG_PORT(0) && reg <= REG_PORT(5)) {
+			return mv88e6xxx_dump_port(dev, reg - REG_PORT(0));
+		} else if (reg == REG_GLOBAL) {
+			return mv88e6xxx_dump_g1(dev);
+		} else if (reg == REG_GLOBAL2) {
+			return mv88e6xxx_dump_g2(dev);
+		}
+	}
+	return 0;
+}
+
 static int sw_resolve_options(char *str)
 {
 	if (strcmp(str, "info") == 0)
@@ -485,6 +735,8 @@ static int sw_resolve_options(char *str)
 		return SW_PHY_WRITE;
 	else if (strcmp(str, "link") == 0)
 		return SW_LINK;
+	else if (strcmp(str, "dump") == 0)
+		return SW_DUMP;
 	else
 		return SW_NA;
 }
@@ -599,6 +851,33 @@ static int do_sw(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		ret = mv88e6xxx_get_link_status(dev, port);
 		break;
 
+	case SW_DUMP:
+		if (argc < 3) {
+			printf("Syntax Error: switch dump <all | port [0-5] | g1 | g2>\n");
+			return 1;
+		}
+
+		if (strcmp(argv[2], "all") == 0) {
+			for (port = 0; port < 6; port++) {
+				mv88e6xxx_dump_port(dev, REG_PORT(port));
+			}
+			mv88e6xxx_dump_regs(dev, REG_GLOBAL);
+			mv88e6xxx_dump_regs(dev, REG_GLOBAL2);
+		} else if (strcmp(argv[2], "port") == 0) {
+			if (argc < 4) {
+				printf("Syntax Error: switch dump port <0-5>\n");
+				return 1;
+			}
+			port  = (int)simple_strtoul(argv[3], NULL, 16);
+			mv88e6xxx_dump_regs(dev, REG_PORT(port));
+		} else if (strcmp(argv[2], "g1") == 0) {
+			mv88e6xxx_dump_regs(dev, REG_GLOBAL);
+		} else if (strcmp(argv[2], "g2") == 0) {
+			mv88e6xxx_dump_regs(dev, REG_GLOBAL2);
+		} else {
+			printf("Syntax Error: switch dump <all | port | g1 | g2>\n");
+		}
+		break;
 	case SW_NA:
 		printf("\"switch %s\" - Wrong command. Try \"help switch\"\n",
 		       argv[1]);
@@ -619,4 +898,5 @@ U_BOOT_CMD(
 	"switch phy_read <port> <page> <reg> - read internal switch phy register <reg> at <page> of a switch <port>\n"
 	"switch phy_write <port> <page> <reg> <val>- write <val> to internal phy register at <page> of a <port>\n"
 	"switch link <port> - Display link state and speed of a <port>\n"
+	"switch dump <all | port [0-5] | g1 | g2> - Dump switch registers\n"
 );
