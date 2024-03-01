@@ -73,6 +73,7 @@ enum COMPHY_LANE2_MUXING {
 #define MV88E1512_RESET_OFFS		15
 
 #define CCPE_MV88E1512_PHYADDR		0x1
+#define CCPE_MV88E6341_ADDR			0x3
 
 /*
 * For Armada3700 A0 chip, comphy serdes lane 2 could be used as PHY for SATA
@@ -177,6 +178,7 @@ int board_init(void)
 	if (of_machine_is_compatible("gti,armada-3720-ccpe-r0")) {
 		/* reset wifi chip */
 		gpio_reset_n("GPIO14", "WIFI_PWR_Dn", 5000);
+		gpio_reset_n("GPIO12", "EXTPHY_RSTn", 20000);
 	}
 	return 0;
 }
@@ -402,11 +404,42 @@ void force_phy_88e1512_sgmii_to_copper(u16 devaddr)
 		/* Reset page selection */
 		miiphy_write(name, devaddr, MII_MARVELL_PHY_PAGE, 0);
 		udelay(100);
+
+		/* Enable and Restart Autonegotiation */
+		miiphy_read(name, devaddr, MII_BMCR, &reg);
+		reg &= ~(BMCR_PDOWN | BMCR_ISOLATE);
+		reg |= BMCR_ANENABLE | BMCR_ANRESTART;
+		miiphy_write(name, devaddr, MII_BMCR, reg);
 	}
 }
 
 int board_network_enable_ccpe(struct mii_dev *bus)
 {
+	// Force SGMII CMODE mode for Port#5
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_PORT_CTRL_SMI_ADDR(5), 0x1A, 0xA100);
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_PORT_CTRL_SMI_ADDR(4), 0x1A, 0xDEA0);
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_PORT_CTRL_SMI_ADDR(5), 0x0, 0xA);
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_PORT_CTRL_SMI_ADDR(5), 0x1A, 0x0A02);
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_PORT_CTRL_SMI_ADDR(4), 0x1A, 0xDEA2);
+
+	// Restart SERDES AN
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_SW_G2_SMI_ADDR, MVEBU_G2_SMI_PHY_DATA_REG, 0x2000);
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_SW_G2_SMI_ADDR, MVEBU_G2_SMI_PHY_CMD_REG, 0x82A4);
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_SW_G2_SMI_ADDR, MVEBU_G2_SMI_PHY_DATA_REG, 0x1340);
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_SW_G2_SMI_ADDR, MVEBU_G2_SMI_PHY_CMD_REG, 0x86A4);
+
+	mii_multi_chip_mode_write(bus, CCPE_MV88E6341_ADDR,
+		MVEBU_PORT_CTRL_SMI_ADDR(5), MVEBU_SW_LINK_CTRL_REG, 0x3);
+
 	/* setup 88e1512 SGMII-to-Copper mode */
 	force_phy_88e1512_sgmii_to_copper(CCPE_MV88E1512_PHYADDR);
 
